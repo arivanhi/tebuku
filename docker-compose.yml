@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  tebupi-db:
+    image: mysql:8.4
+    container_name: tebupi-mysql-db
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Atur MYSQL_ROOT_PASSWORD di .env}"
+      MYSQL_DATABASE: tebupi_db
+      MYSQL_USER: tebupi_user
+      MYSQL_PASSWORD: "${TEBU_DB_PASSWORD:?Atur TEBU_DB_PASSWORD di .env}"
+
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  tebupi-phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: tebupi-phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: tebupi-db
+      PMA_USER: tebupi_user
+    ports:
+      - "8080:80"
+    depends_on:
+      - tebupi-db
+
+volumes:
+  db_data:

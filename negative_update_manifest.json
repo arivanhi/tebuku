@@ -1,0 +1,12 @@
+{
+  "camera_service.py": "c5a524c2894c5c437c4304cef1f73acbf277b284d6b08753b2e67dcde209bd9f",
+  "inference/pipeline.py": "e4f93ba870ff4e24a3ddc34a6aebe76fe7813971d033e26a0d1ecc214f68dd28",
+  "inference/test_pipeline.py": "688df6b516aa598a2bef4614dce627d57133b1dd97c2a92d4b5c62c5fcf3086d",
+  "inference/models/presence_classifier_float32.tflite": "e6c8ecbe79cf7716b62df6d0d1b3ff9f2a34f75f0fe582b249819755223fbca8",
+  "inference/models/presence_metadata.json": "256c793b2c48bd3c624645608e286dca545ed249f776cec22f0b80785bb3596d",
+  "tebupi_web/views.py": "e096666c6137bec53896c3d7101815d17ab3dfbb1cf514bfd0f69391e3fe1f4a",
+  "tebupi_web/tests.py": "02b880cab47f6829b3b74c78de733f695527c23742627920a5988d740b884ffe",
+  "tebupi_web/templates/index.html": "d67d9e5b6b9a269fd5cd81cb01125b96d7aa79531309f18c905d5c94917a3fd9",
+  "verify_negative_pi.py": "4302f19bd05303737bf88bef066a927db7cc07244db4ac56393e815517646bee",
+  "inference/models/presence_policy.json": "39011e7da835f20676cf37a8ca7fffb659f4c310110e0079b39fa47ba5e57634"
+}

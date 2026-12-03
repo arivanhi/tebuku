@@ -1,0 +1,10 @@
+[Unit]
+Description=TebuPi remove detection photos older than one calendar month
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/tebupi/programTebu
+ExecStart=/home/tebupi/programTebu/venv/bin/python /home/tebupi/programTebu/manage.py prune_detection_archive --commit
+Environment=TEBU_DEBUG=0
+UMask=0077

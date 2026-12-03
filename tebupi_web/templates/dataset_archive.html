@@ -1,0 +1,213 @@
+{% load static tz %}
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Arsip Dataset &amp; Data Sampel — TebuPi</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=addon-20261202">
+    <link rel="stylesheet" href="{% static 'virtual_keyboard.css' %}?v=addon-20261202">
+    <style>
+    body{margin:0;background:#0b1220;color:#e2e8f0;font:14px system-ui,sans-serif;overflow:auto}
+    header.arch-header{position:sticky;top:0;background:#111c2d;padding:12px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;z-index:2;border-bottom:1px solid #263b53}
+    header.arch-header h1{font-size:19px;margin:0}
+    a{color:#67e8b0;text-decoration:none}
+    main.arch-main{padding:16px;max-width:1500px;margin:auto}
+    .notice{background:#17263a;border-radius:10px;padding:12px;margin:0 0 14px;line-height:1.45}
+    .filter-bar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+    .filter-chip{padding:7px 12px;border-radius:8px;border:1px solid #334e68;background:#152237;color:#cbd5e1;font-weight:600}
+    .filter-chip.active{background:#10b981;border-color:#059669;color:#052e16}
+    .export-group{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:14px}
+    .arch-card{background:#152237;border:1px solid #243852;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+    .arch-card img{width:100%;height:155px;object-fit:contain;background:#050b14;display:block}
+    .details{padding:12px;display:flex;flex-direction:column;gap:5px;flex:1}
+    .details p{margin:0}
+    .meta{color:#a3b5cf;font-size:12px}
+    .sample-summary-box{margin-top:4px;padding:7px 9px;background:#0f1b2d;border:1px solid #2b4462;border-radius:7px;font-size:12.5px;display:flex;flex-direction:column;gap:3px}
+    .sample-summary-box.verified{border-color:#10b981}
+    .links{display:flex;gap:10px;margin-top:auto;padding-top:8px;flex-wrap:wrap;align-items:center}
+    .pager{display:flex;justify-content:center;gap:18px;padding:22px}
+    .button{border:1px solid #3c5878;border-radius:8px;padding:8px 12px;background:#263b53;color:#e2e8f0;cursor:pointer;font:inherit;display:inline-flex;align-items:center;gap:5px}
+    .button.primary-btn{background:#10b981;border-color:#059669;color:#052e16;font-weight:700}
+    .warning{color:#fbbf24}
+    .danger{background:#7f1d1d;border-color:#b91c1c}
+    .selection{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+    .pick{display:block;padding:8px 12px;background:#1c3049}
+    .pick input{width:18px;height:18px;vertical-align:middle;margin-right:8px}
+    dialog{border:1px solid #425d7c;border-radius:14px;background:#152237;color:#e2e8f0;padding:18px}
+    dialog::backdrop{background:#000a}
+    .dialog-actions{display:flex;gap:12px;justify-content:flex-end}
+    #delete-error{color:#fca5a5}
+    #photo-viewer{width:calc(100vw - 24px);max-width:900px;max-height:calc(100dvh - 24px);margin:auto}
+    #photo-viewer[open]{display:flex;flex-direction:column;gap:12px;overflow:hidden}
+    .photo-viewer-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0}
+    .photo-viewer-header h2{margin:0;font-size:18px;min-width:0;overflow-wrap:anywhere}
+    #photo-viewer-close{min-width:96px;min-height:44px;flex:none}
+    #photo-viewer-image{width:100%;height:calc(100dvh - 144px);min-height:0;object-fit:contain;border-radius:8px;background:#050b14}
+    </style>
+</head>
+<body>
+<div id="toast-container"></div>
+<header class="arch-header">
+    <a class="button" href="{% url 'index' %}">← Kamera Utama</a>
+    <h1>Arsip Dataset &amp; Sampel</h1>
+    <span>{{ page.paginator.count }} rekaman</span>
+    <span id="network-status-badge" class="net-ip-badge {% if network_info.connected %}net-online{% else %}net-offline{% endif %}" style="margin-left:auto;">
+        {% if network_info.connected and network_info.ip %}
+            IP: {% if network_info.ssid %}{{ network_info.ssid }} · {% endif %}{{ network_info.ip }}
+        {% else %}
+            Offline (Belum ada IP)
+        {% endif %}
+    </span>
+    <span id="ble-badge-npk" class="ble-pill ble-wait">NPK: WAIT</span>
+    <span id="ble-badge-brix" class="ble-pill ble-wait">BRIX: WAIT</span>
+</header>
+
+<main class="arch-main">
+    <p class="notice">
+        Data sampel yang telah disimpan (<b>Terverifikasi</b>) terlindung dari penghapusan otomatis bulanan.
+        Untuk mengunduh file CSV/JSON ke laptop atau ponsel, sambungkan ke jaringan yang sama lalu buka alamat IP di atas pada port <code>:3000/dataset/</code>.
+        {% if not archive.healthy %}<br><span class="warning">Sebagian foto menunggu penyimpanan. Periksa layanan arsip.</span>{% endif %}
+    </p>
+
+    <nav class="filter-bar">
+        <a class="filter-chip {% if source == 'all' %}active{% endif %}" href="?source=all">Semua ({{ all_count }})</a>
+        <a class="filter-chip {% if source == 'verified' %}active{% endif %}" href="?source=verified">Terverifikasi ({{ verified_count }})</a>
+        <a class="filter-chip {% if source == 'capture' %}active{% endif %}" href="?source=capture">Capture</a>
+        <a class="filter-chip {% if source == 'live' %}active{% endif %}" href="?source=live">Live Lama</a>
+
+        <div class="export-group">
+            <a class="button primary-btn" href="/dataset/export.csv?source={{ source }}">Ekspor CSV</a>
+            <a class="button" href="/dataset/export.json?source={{ source }}">Ekspor JSON</a>
+        </div>
+    </nav>
+
+    <form id="delete-form">{% csrf_token %}</form>
+    <div class="selection">
+        <label><input id="select-page" type="checkbox"> Pilih halaman ini</label>
+        <button class="button" id="delete-selected" type="button">Hapus pilihan</button>
+        <button class="button danger" id="delete-all" type="button">Hapus semua ({{ all_count }})</button>
+        <span id="selection-count">0 dipilih</span>
+    </div>
+
+    <section class="grid">
+        {% for item in page %}
+        <article class="arch-card">
+            <label class="pick"><input class="photo-choice" type="checkbox" value="{{ item.id }}">Pilih #{{ item.id }}</label>
+            <a href="{{ item.image.url }}" class="photo-open" data-photo-title="Bounding box · #{{ item.id }}" aria-label="Lihat hasil deteksi #{{ item.id }}" aria-haspopup="dialog" aria-controls="photo-viewer">
+                <img src="{{ item.image.url }}" loading="lazy" alt="Hasil deteksi {{ item.id }}">
+            </a>
+            <div class="details">
+                <strong>{{ item.get_source_display }} · #{{ item.id }}</strong>
+                <p class="meta">{% timezone "Asia/Bangkok" %}{% if item.captured_at %}{{ item.captured_at|date:"d M Y H:i:s" }}{% else %}{{ item.created_at|date:"d M Y H:i:s" }}{% endif %}{% endtimezone %} WIB</p>
+                <p>{{ item.detection_result|default:"Belum ada deteksi" }}</p>
+
+                <div class="sample-summary-box {% if item.review_status == 'verified' %}verified{% endif %}">
+                    <span class="meta">Status: <b>{{ item.get_review_status_display }}</b></span>
+                    {% if item.review_labels.varietas %}<span>Varietas: <b>{{ item.review_labels.varietas }}</b></span>{% endif %}
+                    {% if item.review_labels.lebar_tanah_m != None and item.review_labels.lebar_tanah_m != '' %}<span>Lebar Tanah: <b>{{ item.review_labels.lebar_tanah_m }} m</b></span>{% endif %}
+                    {% if item.review_labels.npk %}
+                        <span>NPK: <b>{{ item.review_labels.npk.summary.n }} / {{ item.review_labels.npk.summary.p }} / {{ item.review_labels.npk.summary.k }}</b>
+                            ({% if item.review_labels.npk.is_averaged %}Rata-rata {{ item.review_labels.npk.sample_count }} titik{% else %}1 titik{% endif %})</span>
+                        <span>Lembap {{ item.review_labels.npk.summary.humidity }}% · Suhu {{ item.review_labels.npk.summary.temperature }}°C · pH {{ item.review_labels.npk.summary.ph }}</span>
+                    {% endif %}
+                    {% if item.review_labels.brix %}
+                        <span>Brix: <b>{{ item.review_labels.brix.summary.brix }} %Bx</b>
+                            ({% if item.review_labels.brix.is_averaged %}Rata-rata {{ item.review_labels.brix.sample_count }} bacaan{% else %}1 bacaan{% endif %})</span>
+                    {% endif %}
+                </div>
+
+                <div class="links">
+                    <button type="button" class="button primary-btn" style="padding:5px 10px;font-size:12.5px;" onclick="TebuPiAddon.openArchiveSampleEditor({{ item.id }})">Isi / Edit Sampel</button>
+                    {% if item.raw_image %}<a href="{{ item.raw_image.url }}" class="photo-open" data-photo-title="Foto asli · #{{ item.id }}" aria-haspopup="dialog" aria-controls="photo-viewer">Foto asli</a>{% endif %}
+                    <a href="{{ item.image.url }}" class="photo-open" data-photo-title="Bounding box · #{{ item.id }}" aria-haspopup="dialog" aria-controls="photo-viewer">Kotak</a>
+                </div>
+            </div>
+        </article>
+        {% empty %}
+        <p>Belum ada rekaman pada filter ini.</p>
+        {% endfor %}
+    </section>
+
+    <nav class="pager">
+        {% if page.has_previous %}<a href="?source={{ source }}&page={{ page.previous_page_number }}">← Sebelumnya</a>{% endif %}
+        <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?source={{ source }}&page={{ page.next_page_number }}">Berikutnya →</a>{% endif %}
+    </nav>
+</main>
+
+<dialog id="archive-sample-modal" class="capture-sample-dialog">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+        <h2 id="archive-sample-title" style="margin:0;font-size:1.1rem;">Edit Data Sampel</h2>
+        <button type="button" class="button" onclick="document.getElementById('archive-sample-modal').close()">&times; Tutup</button>
+    </div>
+    <div class="capture-sample-layout">
+        <div class="capture-photo-col">
+            <img id="archive-sample-preview" alt="Preview sampel" style="border-radius:8px;border:1px solid #3c5878;">
+            <p class="meta">Anda juga dapat menekan tombol fisik pada add-on NPK / Brixmeter saat jendela ini terbuka untuk menambah bacaan baru.</p>
+        </div>
+        <div>
+            {% include 'sample_form_fields.html' %}
+        </div>
+    </div>
+</dialog>
+
+<dialog id="photo-viewer" aria-labelledby="photo-viewer-title">
+    <div class="photo-viewer-header">
+        <h2 id="photo-viewer-title">Foto Arsip</h2>
+        <button type="button" class="button" id="photo-viewer-close" aria-label="Tutup foto arsip" autofocus><span aria-hidden="true">&times;</span> Tutup</button>
+    </div>
+    <p id="photo-viewer-error" role="alert" hidden>Foto tidak dapat dimuat. Tutup untuk kembali ke arsip.</p>
+    <img id="photo-viewer-image" alt="">
+</dialog>
+
+<dialog id="delete-modal" style="max-width:460px;">
+    <h2>Hapus foto?</h2>
+    <p id="delete-description"></p>
+    <p>Foto asli, hasil bounding box, dan record arsip akan dihapus permanen.</p>
+    <p id="delete-error" role="alert"></p>
+    <div class="dialog-actions">
+        <button class="button" id="delete-cancel" type="button">Tidak</button>
+        <button class="button danger" id="delete-confirm" type="button">Ya, hapus</button>
+    </div>
+</dialog>
+
+<script>
+window.TEBUPI_CSRF = document.querySelector('#delete-form input[name="csrfmiddlewaretoken"]').value;
+window.ON_SAMPLE_SAVED = function () { setTimeout(() => location.reload(), 450); };
+
+const photoViewer=document.getElementById('photo-viewer'),photoImage=document.getElementById('photo-viewer-image'),photoError=document.getElementById('photo-viewer-error');
+document.querySelectorAll('.photo-open').forEach(link=>link.addEventListener('click',event=>{
+ event.preventDefault();const title=link.dataset.photoTitle;document.getElementById('photo-viewer-title').textContent=title;
+ photoError.hidden=true;photoImage.alt=title;photoImage.src=link.href;photoViewer.showModal();
+}));
+document.getElementById('photo-viewer-close').addEventListener('click',()=>photoViewer.close());
+photoImage.addEventListener('error',()=>{if(photoViewer.open)photoError.hidden=false;});
+photoViewer.addEventListener('close',()=>{photoImage.removeAttribute('src');photoImage.alt='';photoError.hidden=true;});
+
+const choices=[...document.querySelectorAll('.photo-choice')],modal=document.getElementById('delete-modal');let deleteToken=null;
+const csrf=window.TEBUPI_CSRF;
+function countSelection(){document.getElementById('selection-count').innerText=choices.filter(c=>c.checked).length+' dipilih';}
+choices.forEach(c=>c.addEventListener('change',countSelection));
+document.getElementById('select-page').addEventListener('change',e=>{choices.forEach(c=>c.checked=e.target.checked);countSelection();});
+async function prepareDeletion(scope){
+ const data=new URLSearchParams({scope});if(scope==='selected')choices.filter(c=>c.checked).forEach(c=>data.append('ids',c.value));
+ document.getElementById('delete-error').innerText='';deleteToken=null;
+ try{const response=await fetch('{% url "archive_delete_plan" %}',{method:'POST',body:data,headers:{'X-CSRFToken':csrf}});const result=await response.json();if(!response.ok)throw new Error(result.error);
+ deleteToken=result.token;document.getElementById('delete-description').innerText=(scope==='all'?'Hapus semua arsip yang ada saat konfirmasi ini dibuat':'Hapus foto yang dipilih')+' ('+result.count+' foto)?';modal.showModal();document.getElementById('delete-cancel').focus();
+ }catch(error){alert(error.message);}
+}
+document.getElementById('delete-selected').addEventListener('click',()=>prepareDeletion('selected'));
+document.getElementById('delete-all').addEventListener('click',()=>prepareDeletion('all'));
+document.getElementById('delete-cancel').addEventListener('click',()=>modal.close());
+document.getElementById('delete-confirm').addEventListener('click',async()=>{
+ const button=document.getElementById('delete-confirm');button.disabled=true;
+ try{const response=await fetch('{% url "archive_delete_confirm" %}',{method:'POST',body:new URLSearchParams({token:deleteToken,confirmation:'DELETE'}),headers:{'X-CSRFToken':csrf}});const result=await response.json();if(!response.ok)throw new Error(result.error);location.reload();}
+ catch(error){document.getElementById('delete-error').innerText=error.message;button.disabled=false;}
+});
+</script>
+<script src="{% static 'virtual_keyboard.js' %}?v=addon-20261202.1"></script>
+<script src="{% static 'tebupi_addon.js' %}?v=addon-20261202"></script>
+</body>
+</html>

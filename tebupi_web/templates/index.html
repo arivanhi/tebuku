@@ -1,0 +1,672 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TebuPi - Pengukuran &amp; Deteksi Kematangan Tebu</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=addon-20261202">
+    <link rel="stylesheet" href="{% static 'virtual_keyboard.css' %}?v=addon-20261202">
+    {% if demo_mode %}<style>
+    .demo-marker{position:absolute;top:10px;left:10px;z-index:2;padding:6px 9px;border:1px solid #34d399;border-radius:6px;background:#052e28e8;color:#a7f3d0;font-size:12px;font-weight:600}
+    #demo-sample{width:100%;height:40px;padding:6px;border:1px solid #38556c;border-radius:6px;background:#172b3e;color:#e2e8f0;font:inherit;font-size:13px}
+    .demo-focus-note{font-size:12px;color:#a4b8cc;margin-bottom:5px}
+    .camera-view{position:relative}
+    </style>{% endif %}
+    <style>
+    #raw-photo-modal[open]{display:flex;flex-direction:column;gap:12px;overflow:hidden}
+    .raw-photo-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0}
+    .raw-photo-header h2{margin:0;font-size:1.2rem}
+    #raw-photo-image{width:100%;height:calc(100dvh - 144px);min-height:0;object-fit:contain;border-radius:8px}
+    .simulated-traits{margin:0;padding:5px 8px;border:1px solid #786034;border-radius:6px;background:#342817;color:#ffebbe;font-size:.82rem;line-height:1.45;text-align:center;flex-shrink:0}
+    .simulated-traits span{white-space:nowrap;margin-inline-start:8px}
+    .simulated-traits strong{color:#ffd678}
+    </style>
+</head>
+
+<body>
+    {% if show_splash %}
+    <div id="splash-screen">
+        <h1 class="splash-title">TebuPi</h1>
+        <p class="splash-subtitle">Sistem Deteksi Tebu &amp; Integrasi Sensor Add-On</p>
+    </div>
+    {% else %}
+    <div id="loading-screen">
+        <div class="spinner"></div>
+    </div>
+    <script>
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const ls = document.getElementById('loading-screen');
+                if (ls) {
+                    ls.style.transition = 'opacity 0.4s ease, visibility 0.4s';
+                    ls.style.opacity = '0';
+                    ls.style.visibility = 'hidden';
+                    setTimeout(() => ls.remove(), 400);
+                }
+            }, 220);
+        });
+    </script>
+    {% endif %}
+
+    <div id="toast-container"></div>
+
+    <div id="main-app">
+        <header>
+            <div class="logo-placeholder">
+                <img src="{% static 'assets/logo.png' %}" alt="TebuPi Logo" id="logo-img">
+            </div>
+            <div class="header-text">
+                <h1>TebuPi</h1>
+                <div class="status-badges-bar">
+                    <span id="network-status-badge" class="net-ip-badge {% if network_info.connected %}net-online{% else %}net-offline{% endif %}">
+                        {% if network_info.connected and network_info.ip %}
+                            IP: {% if network_info.ssid %}{{ network_info.ssid }} · {% elif network_info.interface %}{{ network_info.interface }} · {% endif %}{{ network_info.ip }}
+                        {% else %}
+                            Offline (Belum ada IP)
+                        {% endif %}
+                    </span>
+                    <button type="button" id="ble-badge-npk" class="ble-pill ble-wait" onclick="TebuPiAddon.openAddonConfigModal('ble')" title="Status BLE Add-On NPK">NPK: WAIT</button>
+                    <button type="button" id="ble-badge-brix" class="ble-pill ble-wait" onclick="TebuPiAddon.openAddonConfigModal('ble')" title="Status BLE Add-On Brixmeter">BRIX: WAIT</button>
+                </div>
+            </div>
+
+            <div class="header-controls">
+                <button type="button" class="btn secondary icon-button" id="btn-addon-config" aria-label="Konfigurasi BLE dan Kamera Brix" title="Konfigurasi BLE &amp; Kamera Brix" onclick="TebuPiAddon.openAddonConfigModal('ble')">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
+                </button>
+                {% if demo_mode %}<a href="{% url 'index' %}" class="btn secondary icon-button" aria-label="Kamera Live" title="Kamera Live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v12H3zM15 10l6-4v12l-6-4z"/></svg></a>{% else %}<a href="{% url 'demo' %}" class="btn secondary icon-button" aria-label="Mode Demo" title="Mode Demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM10 8l6 4-6 4z"/></svg></a>{% endif %}
+                <a href="{% url 'dataset_archive' %}" class="btn secondary icon-button" aria-label="Arsip Dataset" title="Arsip Dataset"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h7l2-3h9v16H3zM7 11h10M7 15h6"/></svg></a>
+                <button type="button" class="btn primary icon-button" id="btn-wifi" aria-label="Wi-Fi" title="Wi-Fi" onclick="document.getElementById('wifi-modal').showModal(); scanWifi(); TebuPiAddon.refreshNetworkStatus();"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 8.8a16 16 0 0 1 20 0M5.5 12.3a11 11 0 0 1 13 0M9 15.8a5.5 5.5 0 0 1 6 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg></button>
+                <button type="button" class="btn icon-button shutdown-button" id="btn-shutdown" aria-label="Shutdown" title="Shutdown" onclick="if(confirm('Matikan sistem?')) shutdownSystem()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v9M6.3 5.8a9 9 0 1 0 11.4 0"/></svg></button>
+                <button type="button" class="btn secondary icon-button" aria-label="Exit Kiosk" title="Exit Kiosk" id="btn-exit-kiosk" onclick="document.getElementById('exit-kiosk-modal').showModal()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4H4v16h5M9 12h12m-5-5 5 5-5 5"/></svg></button>
+            </div>
+        </header>
+
+        <main class="container">
+            <section class="viewer-section">
+                <div class="camera-view" id="camera-view">
+                    {% if demo_mode %}<span class="demo-marker">MODE DEMO · Gambar contoh</span>{% endif %}
+                    <img id="stream-img" {% if not demo_mode %}src="{% url 'video_feed' %}"{% endif %} alt="{% if demo_mode %}Preview deteksi gambar demo{% else %}Camera Stream{% endif %}"
+                        style="width: 100%; height: 100%; object-fit: contain;">
+                </div>
+
+                <p id="model-state" aria-live="polite">{% if demo_mode %}Menyiapkan deteksi...{% else %}Preview kamera aktif · Tekan Capture untuk mendeteksi tebu &amp; umur{% endif %}</p>
+                {% if demo_mode %}{% include 'simulated_traits.html' with traits_id='live-simulated-traits' only %}{% endif %}
+                <div class="action-buttons"{% if not demo_mode %} style="grid-template-columns: minmax(0, 1fr);"{% endif %}>
+                    <form id="capture-form" method="post" action="{% if demo_mode %}{% url 'demo_detect' %}{% else %}{% url 'capture' %}{% endif %}">
+                        {% csrf_token %}
+                        <button type="submit" id="capture-button" class="btn primary">{% if demo_mode %}Capture Gambar{% else %}Capture &amp; Deteksi Tebu{% endif %}</button>
+                    </form>
+                    {% if demo_mode %}
+                    <button type="button" class="btn secondary" id="demo-detection-toggle" onclick="toggleDemoDetection()">Detection: ON</button>
+                    {% endif %}
+                </div>
+
+                {% if messages %}
+                <div class="messages" style="background: rgba(16, 185, 129, 0.2); padding: 10px; border-radius: 8px; margin-top: 10px;">
+                    {% for message in messages %}
+                    <p style="color: #10b981; margin: 0; text-align: center;">{{ message }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </section>
+
+            <section class="config-section">
+                <div class="card glass">
+                    <h2>Konfigurasi</h2>
+                    <form id="config-form" onsubmit="return false;">
+                        {% csrf_token %}
+                        {% if demo_mode %}<div class="config-group"><label for="demo-sample">Gambar Demo</label><select id="demo-sample" onchange="demoConfigurationChanged()"><option value="young">Tebu muda (&lt;1 tahun)</option><option value="mature">Tebu matang (&gt;1 tahun)</option></select></div>{% endif %}
+
+                        <div class="config-group">
+                            <label for="contrast">Contrast <span id="val-contrast">{{ config.contrast }}</span></label>
+                            <input type="range" id="contrast" name="contrast" min="0.0" max="2.0" step="0.1" value="{{ config.contrast }}" oninput="updateLiveConfig('contrast', this.value)">
+                        </div>
+
+                        <div class="config-group">
+                            <label for="brightness">Brightness <span id="val-brightness">{{ config.brightness }}</span></label>
+                            <input type="range" id="brightness" name="brightness" min="-1.0" max="1.0" step="0.1" value="{{ config.brightness }}" oninput="updateLiveConfig('brightness', this.value)">
+                        </div>
+
+                        <div class="config-group">
+                            <label for="zoom">Zoom <span id="val-zoom">{{ config.zoom }}</span></label>
+                            <input type="range" id="zoom" name="zoom" min="1.0" max="4.0" step="0.1" value="{{ config.zoom }}" oninput="updateLiveConfig('zoom', this.value)">
+                        </div>
+
+                        {% if demo_mode %}<div class="config-group focus-group"><label>Focus <span>Foto statis</span></label><button type="button" class="btn secondary btn-small" disabled>Focus: Gambar Demo</button></div>{% else %}<div class="config-group focus-group">
+                            <label for="focus">Focus <span id="val-focus">{% if config.focus == 0 %}Auto{% else %}{{ config.focus }}{% endif %}</span></label>
+                            <div class="focus-controls">
+                                <input type="range" id="focus" name="focus" min="0.0" max="10.0" step="0.1" value="{{ config.focus }}" oninput="updateLiveConfig('focus', this.value)" {% if config.focus == 0 %}disabled{% endif %}>
+                                <button type="button" class="btn primary btn-small" onclick="const f=document.getElementById('focus'); f.disabled=!f.disabled; if(f.disabled) { updateLiveConfig('focus', 0); this.innerText='Autofocus: ON'; this.className='btn primary btn-small'; } else { updateLiveConfig('focus', 1.0); this.innerText='Autofocus: OFF'; this.className='btn secondary btn-small'; }">
+                                    {% if config.focus == 0 %}Autofocus: ON{% else %}Autofocus: OFF{% endif %}
+                                </button>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <div style="border-top:1px solid rgba(255,255,255,0.12);padding-top:10px;margin-top:8px;display:flex;flex-direction:column;gap:7px;">
+                            <button type="button" class="btn secondary btn-small" onclick="TebuPiAddon.openAddonConfigModal('ble')">Koneksi BLE Add-On (NPK &amp; Brix)</button>
+                            <button type="button" class="btn secondary btn-small" onclick="TebuPiAddon.openAddonConfigModal('brix-cam')">Kamera &amp; Kalibrasi Brixmeter</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <dialog id="exit-kiosk-modal" aria-labelledby="exit-kiosk-title" style="max-width:440px;width:calc(100% - 40px);">
+        <div class="modal-content" style="align-items:stretch;">
+            <h2 id="exit-kiosk-title">Keluar dari kiosk?</h2>
+            <p style="color:#cbd5e1;">Jendela aplikasi akan ditutup dan layar desktop ditampilkan. Raspberry Pi tetap menyala.</p>
+            <p id="exit-kiosk-error" role="alert" style="color:#fca5a5;"></p>
+            <div style="display:flex;gap:12px;justify-content:flex-end;">
+                <button type="button" class="btn secondary" autofocus onclick="document.getElementById('exit-kiosk-modal').close()">Tidak</button>
+                <button type="button" class="btn primary" id="confirm-exit-kiosk" onclick="confirmExitKiosk()">Ya</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Capture Result + Sample Data Form Modal -->
+    <dialog id="capture-modal" class="{% if not demo_mode %}capture-sample-dialog{% endif %}">
+        <div class="modal-content" style="align-items:stretch;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                <h2 style="margin:0;">{% if demo_mode %}Hasil Deteksi Demo{% else %}Hasil Deteksi &amp; Data Sampel #{{ capture_result.id }}{% endif %}</h2>
+                <button type="button" class="close-btn" aria-label="Tutup hasil deteksi" onclick="document.getElementById('capture-modal').close()">&times;</button>
+            </div>
+            {% if demo_mode %}
+                <img id="demo-capture-image" alt="Hasil capture demo">
+                <div class="modal-result" id="demo-capture-description"></div>
+                {% include 'simulated_traits.html' with traits_id='capture-simulated-traits' only %}
+                <p>Mode Demo · hasil pada gambar contoh, umur tingkat foto/petak.</p>
+            {% elif capture_result %}
+                <div class="capture-sample-layout">
+                    <div class="capture-photo-col">
+                        <img src="{{ capture_result.image.url }}" alt="Captured Image">
+                        <div class="modal-result" style="margin:4px 0;">{{ capture_result.detection_result }}</div>
+                        <p style="color:#cbd5e1;font-size:0.82rem;margin:0;">Hasil umur berlaku untuk satu foto/petak.</p>
+                        {% if not capture_result.inference_result.count %}
+                        <p class="zero-box-warning">Batang tebu belum terdeteksi otomatis pada sudut/cahaya ini. Anda tetap dapat mengisi &amp; menyimpan data ukur lapangan di samping, atau tutup untuk foto ulang.</p>
+                        {% endif %}
+                        {% if capture_result.raw_image %}
+                        <button type="button" class="btn secondary btn-small" aria-haspopup="dialog" aria-controls="raw-photo-modal" onclick="document.getElementById('raw-photo-modal').showModal()">Lihat Foto Asli</button>
+                        {% endif %}
+                    </div>
+                    <div>
+                        {% include 'sample_form_fields.html' %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </dialog>
+
+    {% if capture_result.raw_image %}
+    <dialog id="raw-photo-modal" aria-labelledby="raw-photo-title">
+        <div class="raw-photo-header">
+            <h2 id="raw-photo-title">Foto Asli</h2>
+            <button type="button" id="close-raw-photo" class="btn secondary" aria-label="Tutup foto asli" autofocus onclick="document.getElementById('raw-photo-modal').close()"><span aria-hidden="true">&times;</span> Tutup</button>
+        </div>
+        <img id="raw-photo-image" src="{{ capture_result.raw_image.url }}" alt="Foto asli hasil capture tanpa anotasi" loading="lazy">
+    </dialog>
+    {% endif %}
+
+    <!-- BLE Add-On & Brix OV5640 Camera Configuration Modal -->
+    <dialog id="addon-config-modal" class="addon-config-dialog">
+        <div class="modal-content" style="align-items:stretch;text-align:left;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+                <h2 style="margin:0;">Konfigurasi Add-On BLE &amp; Kamera Brixmeter</h2>
+                <button type="button" class="close-btn" onclick="document.getElementById('addon-config-modal').close()">&times;</button>
+            </div>
+
+            <div class="addon-tabs">
+                <button type="button" class="addon-tab-btn active-tab" data-addon-tab="ble" onclick="TebuPiAddon.switchAddonTab('ble')">1. Koneksi BLE (NPK &amp; Brix)</button>
+                <button type="button" class="addon-tab-btn" data-addon-tab="brix-cam" onclick="TebuPiAddon.switchAddonTab('brix-cam')">2. Kamera &amp; Kalibrasi Brix (OV5640)</button>
+            </div>
+
+            <!-- TAB 1: BLE CONNECTIONS -->
+            <div data-addon-panel="ble">
+                <div class="ble-role-grid">
+                    <div class="ble-role-card">
+                        <h3>Add-On Tanah 7-in-1 (TEBUPI-NPK)</h3>
+                        <p id="cfg-ble-state-npk" style="margin:4px 0;font-size:0.84rem;color:#fbbf24;">Mengecek status BLE...</p>
+                        <p id="cfg-ble-target-npk" style="margin:2px 0 8px;font-size:0.76rem;color:#94a3b8;">Target: Otomatis (TEBUPI-NPK)</p>
+                        <div class="ov-check-row">
+                            <label><input type="checkbox" id="cfg-ble-autoconnect-npk" checked onchange="TebuPiAddon.connectBleRole('npk', null, this.checked)"> Auto-Connect saat alat menyala</label>
+                        </div>
+                        <div class="ov-btn-row">
+                            <button type="button" class="btn primary btn-tiny" onclick="TebuPiAddon.connectBleRole('npk', '', true)">Hubungkan Otomatis</button>
+                            <button type="button" class="btn secondary btn-tiny" onclick="TebuPiAddon.sendBleCommand('npk', 'SEND', false)">Tes Baca (SEND)</button>
+                            <button type="button" class="btn secondary btn-tiny" onclick="TebuPiAddon.disconnectBleRole('npk')">Putuskan</button>
+                        </div>
+                    </div>
+
+                    <div class="ble-role-card">
+                        <h3>Add-On Brixmeter Optik (TEBUPI-BRIX)</h3>
+                        <p id="cfg-ble-state-brix" style="margin:4px 0;font-size:0.84rem;color:#fbbf24;">Mengecek status BLE...</p>
+                        <p id="cfg-ble-target-brix" style="margin:2px 0 8px;font-size:0.76rem;color:#94a3b8;">Target: Otomatis (TEBUPI-BRIX)</p>
+                        <div class="ov-check-row">
+                            <label><input type="checkbox" id="cfg-ble-autoconnect-brix" checked onchange="TebuPiAddon.connectBleRole('brix', null, this.checked)"> Auto-Connect saat alat menyala</label>
+                        </div>
+                        <div class="ov-btn-row">
+                            <button type="button" class="btn primary btn-tiny" onclick="TebuPiAddon.connectBleRole('brix', '', true)">Hubungkan Otomatis</button>
+                            <button type="button" class="btn secondary btn-tiny" onclick="TebuPiAddon.sendBleCommand('brix', 'SEND', false)">Tes Baca (SEND)</button>
+                            <button type="button" class="btn secondary btn-tiny" onclick="TebuPiAddon.disconnectBleRole('brix')">Putuskan</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ble-role-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <div>
+                            <h3 style="margin:0;">Pindai Perangkat BLE di Sekitar</h3>
+                            <p style="margin:2px 0 0;font-size:0.78rem;color:#94a3b8;">Gunakan jika ingin mengunci ke alamat MAC tertentu.</p>
+                        </div>
+                        <button type="button" id="btn-ble-scan" class="btn primary btn-small" onclick="TebuPiAddon.scanBleDevices()">Scan Perangkat BLE</button>
+                    </div>
+                    <ul id="ble-scan-list" class="ble-scan-list">
+                        <li style="padding:8px;color:#94a3b8;">Klik "Scan Perangkat BLE" untuk memindai perangkat aktif.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- TAB 2: OV5640 CAMERA & CALIBRATION (per docs/wiring_brix.md) -->
+            <div data-addon-panel="brix-cam" hidden>
+                <p id="brix-cfg-summary" style="margin:0 0 8px;padding:6px 10px;background:#0f1b2d;border-radius:6px;font-size:0.8rem;color:#6ee7b7;">
+                    Status konfigurasi kamera Brix akan tersinkron otomatis saat TEBUPI-BRIX terhubung.
+                </p>
+
+                <div class="ov-btn-row">
+                    <button type="button" class="btn primary btn-tiny" onclick="TebuPiAddon.sendBleCommand('brix', 'AUTOCENTER', false)">AUTOCENTER Skala</button>
+                    <button type="button" class="btn secondary btn-tiny" onclick="TebuPiAddon.sendBleCommand('brix', 'AF', false)">Trigger Autofocus (AF)</button>
+                    <button type="button" class="btn secondary btn-tiny" onclick="TebuPiAddon.sendBleCommand('brix', 'MODE=1', false)">LCD: Live Viewfinder</button>
+                    <button type="button" class="btn secondary btn-tiny" onclick="TebuPiAddon.sendBleCommand('brix', 'MODE=0', false)">LCD: Dashboard</button>
+                    <button type="button" class="btn secondary btn-tiny" onclick="TebuPiAddon.sendBleCommand('brix', 'GETCFG', false)">Muat Config (GETCFG)</button>
+                </div>
+
+                <div class="ov-grid">
+                    <div class="ov-section-card">
+                        <h3>Posisi, Digital Zoom, Fokus &amp; Orientasi</h3>
+                        <div class="ov-ctrl-row">
+                            <label for="brix-zoom">Digital Zoom (ZOOM) <span id="val-brix-zoom">1.45x</span></label>
+                            <input type="range" id="brix-zoom" min="1.0" max="2.5" step="0.05" value="1.45" oninput="TebuPiAddon.debouncedBrixParam('ZOOM', this.value, 'val-brix-zoom', 'x')">
+                        </div>
+                        <div class="ov-ctrl-row">
+                            <label for="brix-panx">Geser Horizontal (PANX) <span id="val-brix-panx">-30</span></label>
+                            <input type="range" id="brix-panx" min="-120" max="120" step="1" value="-30" oninput="TebuPiAddon.debouncedBrixParam('PANX', this.value, 'val-brix-panx')">
+                        </div>
+                        <div class="ov-ctrl-row">
+                            <label for="brix-pany">Geser Vertikal (PANY) <span id="val-brix-pany">-3</span></label>
+                            <input type="range" id="brix-pany" min="-120" max="120" step="1" value="-3" oninput="TebuPiAddon.debouncedBrixParam('PANY', this.value, 'val-brix-pany')">
+                        </div>
+                        <div class="ov-ctrl-row">
+                            <label for="brix-focus">Fokus Manual VCM (-1=Auto, 0..1023) <span id="val-brix-focus">-1</span></label>
+                            <input type="range" id="brix-focus" min="-1" max="1023" step="4" value="-1" oninput="TebuPiAddon.debouncedBrixParam('FOCUS', this.value, 'val-brix-focus')">
+                        </div>
+                        <div class="ov-check-row">
+                            <label><input type="checkbox" id="brix-vflip" checked onchange="TebuPiAddon.sendBleCommand('brix', 'VFLIP=' + (this.checked ? 1 : 0), true)"> VFLIP</label>
+                            <label><input type="checkbox" id="brix-hmir" onchange="TebuPiAddon.sendBleCommand('brix', 'HMIR=' + (this.checked ? 1 : 0), true)"> HMIR (Mirror)</label>
+                            <label>Rotasi LCD:
+                                <select id="brix-rot" class="ov-select" style="width:auto;min-height:32px;padding:3px 6px;" onchange="TebuPiAddon.sendBleCommand('brix', 'ROT=' + this.value, false)">
+                                    <option value="0">0 (0°)</option>
+                                    <option value="1">1 (90°)</option>
+                                    <option value="2" selected>2 (180°)</option>
+                                    <option value="3">3 (270°)</option>
+                                </select>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="ov-section-card">
+                        <h3>Pencahayaan (Exposure/Gain) &amp; Warna ISP</h3>
+                        <div class="ov-check-row">
+                            <label><input type="checkbox" id="brix-aec" checked onchange="TebuPiAddon.sendBleCommand('brix', 'AEC=' + (this.checked ? 1 : 0), false)"> Auto-Exposure (AEC)</label>
+                            <label><input type="checkbox" id="brix-agc" checked onchange="TebuPiAddon.sendBleCommand('brix', 'AGC=' + (this.checked ? 1 : 0), false)"> Auto-Gain (AGC)</label>
+                        </div>
+                        <div class="ov-ctrl-row">
+                            <label for="brix-ae">Kompensasi AE (-2..2) <span id="val-brix-ae">-2</span></label>
+                            <input type="range" id="brix-ae" min="-2" max="2" step="1" value="-2" oninput="TebuPiAddon.debouncedBrixParam('AE', this.value, 'val-brix-ae')">
+                        </div>
+                        <div class="ov-ctrl-row">
+                            <label for="brix-exp">Shutter Manual EXP (0..1200) <span id="val-brix-exp">240</span></label>
+                            <input type="range" id="brix-exp" min="0" max="1200" step="10" value="240" oninput="TebuPiAddon.debouncedBrixParam('EXP', this.value, 'val-brix-exp')">
+                        </div>
+                        <div class="ov-ctrl-row">
+                            <label for="brix-gain">Manual GAIN (0..30) <span id="val-brix-gain">2</span></label>
+                            <input type="range" id="brix-gain" min="0" max="30" step="1" value="2" oninput="TebuPiAddon.debouncedBrixParam('GAIN', this.value, 'val-brix-gain')">
+                        </div>
+                        <div class="ov-ctrl-row">
+                            <label for="brix-ceil">Gain Ceiling CEIL (0=2X..6=128X) <span id="val-brix-ceil">1</span></label>
+                            <input type="range" id="brix-ceil" min="0" max="6" step="1" value="1" oninput="TebuPiAddon.debouncedBrixParam('CEIL', this.value, 'val-brix-ceil')">
+                        </div>
+                        <div class="ov-ctrl-row">
+                            <label for="brix-bright">Brightness (-2..2) <span id="val-brix-bright">0</span></label>
+                            <input type="range" id="brix-bright" min="-2" max="2" step="1" value="0" oninput="TebuPiAddon.debouncedBrixParam('BRIGHT', this.value, 'val-brix-bright')">
+                        </div>
+                        <div class="ov-ctrl-row">
+                            <label for="brix-contrast">Contrast (-2..2) <span id="val-brix-contrast">2</span></label>
+                            <input type="range" id="brix-contrast" min="-2" max="2" step="1" value="2" oninput="TebuPiAddon.debouncedBrixParam('CONTRAST', this.value, 'val-brix-contrast')">
+                        </div>
+                        <div class="ov-ctrl-row">
+                            <label for="brix-sat">Saturation (-2..2) <span id="val-brix-sat">2</span></label>
+                            <input type="range" id="brix-sat" min="-2" max="2" step="1" value="2" oninput="TebuPiAddon.debouncedBrixParam('SAT', this.value, 'val-brix-sat')">
+                        </div>
+                        <div class="ov-ctrl-row">
+                            <label for="brix-sharp">Sharpness (-2..2) <span id="val-brix-sharp">2</span></label>
+                            <input type="range" id="brix-sharp" min="-2" max="2" step="1" value="2" oninput="TebuPiAddon.debouncedBrixParam('SHARP', this.value, 'val-brix-sharp')">
+                        </div>
+                        <div class="ov-ctrl-row">
+                            <label for="brix-wb">White Balance (WB)</label>
+                            <select id="brix-wb" class="ov-select" onchange="TebuPiAddon.sendBleCommand('brix', 'WB=' + this.value, false)">
+                                <option value="0">0 - Auto</option>
+                                <option value="1">1 - Sunny (Cerah)</option>
+                                <option value="2">2 - Cloudy (Mendung)</option>
+                                <option value="3">3 - Office (Lampu LED)</option>
+                                <option value="4">4 - Home (Hangat)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ov-section-card" style="margin-top:10px;">
+                    <h3>Kalibrasi Skala Brix (0% – 32%) &amp; Area Baca (ROI)</h3>
+                    <div class="ov-btn-row">
+                        <button type="button" class="btn primary btn-tiny" onclick="TebuPiAddon.sendBleCommand('brix', 'CAL0', false)">Simpan Titik 0% Aquades (CAL0)</button>
+                        <button type="button" class="btn primary btn-tiny" onclick="TebuPiAddon.sendBleCommand('brix', 'CAL32', false)">Simpan Titik 32% (CAL32)</button>
+                        <button type="button" class="btn shutdown-button btn-tiny" onclick="if(confirm('Kembalikan seluruh pengaturan kamera & kalibrasi Brixmeter ke standar pabrik (RESETCFG)?')) TebuPiAddon.sendBleCommand('brix', 'RESETCFG', false)">Reset Pabrik (RESETCFG)</button>
+                    </div>
+                    <div class="ov-check-row">
+                        <label><input type="checkbox" id="brix-autoroi" checked onchange="TebuPiAddon.sendBleCommand('brix', 'AUTOROI=' + (this.checked ? 1 : 0), false)"> Pelacakan ROI Otomatis (AUTOROI)</label>
+                        <label><input type="checkbox" id="brix-inv" onchange="TebuPiAddon.sendBleCommand('brix', 'INV=' + (this.checked ? 1 : 0), false)"> Balik Skala 0% di Atas (INV)</label>
+                    </div>
+                    <div class="sample-grid-2" style="margin-top:6px;">
+                        <div>
+                            <label style="font-size:0.78rem;color:#cbd5e1;">ROI Manual (Kiri, Kanan 20..220)</label>
+                            <div style="display:flex;gap:5px;margin-top:3px;">
+                                <input type="text" id="brix-rx0" class="ov-num-input" inputmode="numeric" data-vkbd="num" data-vkbd-label="ROI Kiri" value="98">
+                                <input type="text" id="brix-rx1" class="ov-num-input" inputmode="numeric" data-vkbd="num" data-vkbd-label="ROI Kanan" value="142">
+                                <button type="button" class="btn secondary btn-tiny" onclick="TebuPiAddon.applyBrixPair('ROI', 'brix-rx0', 'brix-rx1')">Set ROI</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label style="font-size:0.78rem;color:#cbd5e1;">Baris Kalibrasi Y (Y_32%, Y_0%)</label>
+                            <div style="display:flex;gap:5px;margin-top:3px;">
+                                <input type="text" id="brix-y32" class="ov-num-input" inputmode="decimal" data-vkbd="num" data-vkbd-label="Baris Y 32%" value="44">
+                                <input type="text" id="brix-y0" class="ov-num-input" inputmode="decimal" data-vkbd="num" data-vkbd-label="Baris Y 0%" value="196">
+                                <button type="button" class="btn secondary btn-tiny" onclick="TebuPiAddon.applyBrixPair('YCAL', 'brix-y32', 'brix-y0')">Set YCAL</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ov-ctrl-row" style="margin-top:8px;">
+                        <label for="brix-thresh">Sensitivitas Garis Batas THRESH (6..80) <span id="val-brix-thresh">16</span></label>
+                        <input type="range" id="brix-thresh" min="6" max="80" step="1" value="16" oninput="TebuPiAddon.debouncedBrixParam('THRESH', this.value, 'val-brix-thresh')">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Wi-Fi Modal -->
+    <dialog id="wifi-modal" style="width: min(440px, calc(100vw - 24px));">
+        <div class="modal-content" style="align-items: stretch; text-align: left;">
+            <button class="close-btn" onclick="document.getElementById('wifi-modal').close()" style="align-self: flex-end;">&times;</button>
+            <h2 style="text-align: center; margin-top: 0;">Pengaturan Wi-Fi &amp; IP</h2>
+            <p id="wifi-current-ip" style="margin:0 0 10px;padding:7px 10px;border-radius:7px;background:#0f1b2d;border:1px solid #2d4663;font-size:0.84rem;color:#6ee7b7;text-align:center;">
+                {% if network_info.connected and network_info.ip %}Terhubung: {{ network_info.ssid|default:network_info.interface }} — IP: {{ network_info.ip }}{% else %}Status saat ini: Offline{% endif %}
+            </p>
+
+            <div id="wifi-status" role="status" style="text-align: center; color: var(--primary-color);">Memindai jaringan...</div>
+            <ul id="wifi-list" style="list-style: none; padding: 0; max-height: 180px; overflow-y: auto; margin: 12px 0;"></ul>
+            <button type="button" class="btn secondary" id="btn-wifi-rescan" onclick="scanWifi()">Pindai ulang</button>
+
+            <form id="wifi-connect-form" onsubmit="event.preventDefault(); connectWifi();" style="display: none; flex-direction: column; gap: 10px; margin-top: 12px; border-top: 1px solid var(--card-border); padding-top: 12px;">
+                <h3 id="wifi-target-name" style="margin: 0; color: white; font-size: 0.98rem;"></h3>
+                <input type="hidden" id="wifi-ssid">
+                <input type="password" id="wifi-password" data-vkbd-label="Kata Sandi Wi-Fi" placeholder="Kata Sandi Wi-Fi (Kosongkan jika terbuka)" style="padding: 10px; border-radius: 6px; border: 1px solid var(--card-border); background: rgba(0,0,0,0.35); color: white;">
+                <p id="wifi-connect-status" role="status" hidden style="margin: 0;"></p>
+                <button type="submit" class="btn primary" id="btn-wifi-connect">Hubungkan</button>
+            </form>
+        </div>
+    </dialog>
+
+    {% if capture_result %}
+    {{ capture_result.review_labels|json_script:"capture-sample-data" }}
+    {% endif %}
+    <script>
+        window.TEBUPI_CSRF = "{{ csrf_token }}";
+        {% if capture_result %}
+        window.INITIAL_CAPTURE_ID = {{ capture_result.id }};
+        window.INITIAL_CAPTURE_SAMPLE = JSON.parse(document.getElementById('capture-sample-data').textContent);
+        {% endif %}
+
+        let configTimeout;
+        function setSimulatedTraits(id, result) {
+            const traits = document.getElementById(id);
+            if (traits) traits.hidden = !(result && result.count > 0);
+        }
+        function updateLiveConfig(key, value) {
+            const span = document.getElementById('val-' + key);
+            if (span) {
+                span.innerText = (key === 'focus' && value == 0) ? 'Auto' : value;
+            }
+            if (key === 'focus' && value > 0) {
+                document.getElementById('focus').value = value;
+            }
+            {% if demo_mode %}demoConfigurationChanged();return;{% endif %}
+
+            clearTimeout(configTimeout);
+            configTimeout = setTimeout(() => {
+                const formData = new FormData(document.getElementById('config-form'));
+                fetch("{% url 'update_config' %}", {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                }).then(async res => {
+                    if (!res.ok) { const data = await res.json(); throw new Error(data.error || 'Konfigurasi gagal'); }
+                    showToast('Konfigurasi kamera diterapkan!');
+                }).catch(error => showToast(error.message));
+            }, 300);
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerText = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+        window.showToast = showToast;
+
+        {% if not demo_mode %}
+        const captureForm = document.getElementById('capture-form');
+        captureForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = document.getElementById('capture-button');
+            if (button.disabled) return;
+            button.disabled = true;
+            button.innerText = 'Memotret & mendeteksi tebu + umur...';
+            try {
+                const res = await fetch(captureForm.action, {
+                    method: 'POST',
+                    body: new FormData(captureForm),
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Capture gagal');
+                window.location.assign(data.redirect);
+            } catch (error) {
+                showToast(error.message);
+                button.disabled = false;
+                button.innerText = 'Capture & Deteksi Tebu';
+            }
+        });
+        {% endif %}
+
+        async function confirmExitKiosk() {
+            const button = document.getElementById('confirm-exit-kiosk');
+            const errorText = document.getElementById('exit-kiosk-error');
+            button.disabled = true; errorText.innerText = '';
+            try {
+                const res = await fetch("{% url 'exit_kiosk' %}", { method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token }}' } });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Gagal keluar dari kiosk');
+                button.innerText = 'Menutup...';
+            } catch (error) { errorText.innerText = error.message; button.disabled = false; }
+        }
+
+        {% if not demo_mode %}
+        async function updateModelState() {
+            const label = document.getElementById('model-state');
+            try {
+                const res = await fetch("{% url 'model_status' %}", { cache: 'no-store' });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Layanan belum siap');
+                if (data.capturing) label.innerText = 'Mengambil foto & menganalisis...';
+                else if (data.camera_error) label.innerText = data.camera_error;
+                else label.innerText = 'Preview kamera siap · Tekan Capture & Deteksi Tebu';
+                if (data.archive_error) label.innerText += ' | ' + data.archive_error;
+            } catch (error) {
+                label.innerText = error.message;
+            }
+        }
+        updateModelState();
+        setInterval(updateModelState, 3000);
+        {% endif %}
+
+        {% if capture_result %}
+        window.addEventListener('load', () => {
+            const modal = document.getElementById('capture-modal');
+            modal.showModal();
+            showToast('Capture selesai — silakan lengkapi data sampel & tekan tombol di alat add-on.');
+        });
+        {% endif %}
+
+        function shutdownSystem() {
+            showToast('Mematikan sistem...');
+            fetch("{% url 'shutdown' %}", {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+            }).then(async res => {
+                if (!res.ok) { const data = await res.json(); throw new Error(data.error || 'Shutdown gagal'); }
+            }).catch(error => showToast(error.message));
+        }
+
+        function scanWifi() {
+            const scanButton = document.getElementById('btn-wifi-rescan');
+            if (scanButton.disabled) return;
+            scanButton.disabled = true;
+            document.getElementById('wifi-password').value = '';
+            document.getElementById('wifi-list').innerHTML = '';
+            document.getElementById('wifi-status').innerText = 'Memindai jaringan...';
+            document.getElementById('wifi-connect-form').style.display = 'none';
+
+            fetch("{% url 'scan_wifi' %}")
+                .then(res => res.json())
+                .then(data => {
+                    if (data.network && window.TebuPiAddon) {
+                        window.TebuPiAddon.applyNetworkData(data.network);
+                    }
+                    const list = document.getElementById('wifi-list');
+                    if (data.error) {
+                        document.getElementById('wifi-status').innerText = data.error;
+                        return;
+                    }
+                    if (!data.networks || data.networks.length === 0) {
+                        document.getElementById('wifi-status').innerText = 'Tidak ada jaringan Wi-Fi ditemukan.';
+                        return;
+                    }
+                    document.getElementById('wifi-status').innerText = 'Pilih jaringan Wi-Fi:';
+                    data.networks.forEach(net => {
+                        const li = document.createElement('li');
+                        li.style.cssText = 'padding:10px;border-bottom:1px solid rgba(255,255,255,0.1);cursor:pointer;display:flex;justify-content:space-between;';
+                        li.onclick = () => selectWifi(net);
+
+                        const nameSpan = document.createElement('span');
+                        nameSpan.innerText = net.ssid;
+
+                        const sigSpan = document.createElement('span');
+                        sigSpan.innerText = net.signal + '%';
+                        sigSpan.style.cssText = 'color:#cbd5e1;font-size:0.9rem;';
+
+                        li.appendChild(nameSpan);
+                        li.appendChild(sigSpan);
+                        list.appendChild(li);
+                    });
+                })
+                .catch(() => {
+                    document.getElementById('wifi-status').innerText = 'Pemindaian Wi-Fi gagal. Tekan Pindai ulang untuk mencoba lagi.';
+                })
+                .finally(() => {
+                    scanButton.disabled = false;
+                });
+        }
+
+        function selectWifi({ ssid, security }) {
+            if (document.getElementById('btn-wifi-connect').disabled) return;
+            document.getElementById('wifi-target-name').innerText = 'Menyambung ke: ' + ssid;
+            document.getElementById('wifi-ssid').value = ssid;
+            const pwdInput = document.getElementById('wifi-password');
+            pwdInput.value = '';
+            pwdInput.hidden = !security || security === '--';
+            document.getElementById('wifi-connect-status').hidden = true;
+            document.getElementById('wifi-connect-form').style.display = 'flex';
+            if (!pwdInput.hidden) pwdInput.focus();
+        }
+
+        async function connectWifi() {
+            const ssid = document.getElementById('wifi-ssid').value;
+            const pwdInput = document.getElementById('wifi-password');
+            const btn = document.getElementById('btn-wifi-connect');
+            const scanButton = document.getElementById('btn-wifi-rescan');
+            const status = document.getElementById('wifi-connect-status');
+            if (btn.disabled || scanButton.disabled || !ssid) return;
+            btn.innerText = 'Menyambungkan...';
+            btn.disabled = true;
+            scanButton.disabled = true;
+            status.hidden = false;
+            status.textContent = 'Menunggu Raspberry Pi tersambung ke ' + ssid + '…';
+            if (window.TebuPiKeyboard) window.TebuPiKeyboard.hide(true);
+
+            const formData = new FormData();
+            formData.append('ssid', ssid);
+            formData.append('password', pwdInput.value);
+
+            try {
+                const res = await fetch("{% url 'connect_wifi' %}", {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                    body: formData
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data.status !== 'ok') {
+                    status.textContent = data.error || 'Wi-Fi gagal tersambung. Coba lagi dari layar Raspberry Pi.';
+                    return;
+                }
+                if (data.network && window.TebuPiAddon) {
+                    window.TebuPiAddon.applyNetworkData(data.network);
+                }
+                pwdInput.value = '';
+                const ipInfo = data.network && data.network.ip ? ' · IP: ' + data.network.ip : '';
+                document.getElementById('wifi-modal').close();
+                showToast('Berhasil menyambung ke ' + ssid + ipInfo);
+            } catch (_) {
+                status.textContent = 'Status sambungan belum diterima. Periksa Wi-Fi aktif, lalu coba lagi.';
+            } finally {
+                btn.innerText = 'Hubungkan';
+                btn.disabled = false;
+                scanButton.disabled = false;
+            }
+        }
+    </script>
+    <script src="{% static 'virtual_keyboard.js' %}?v=addon-20261202.1"></script>
+    <script src="{% static 'tebupi_addon.js' %}?v=addon-20261202"></script>
+    {% if demo_mode %}{% include 'demo_live_script.html' %}{% endif %}
+</body>
+
+</html>

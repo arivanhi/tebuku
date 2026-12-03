@@ -1,0 +1,31 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('api/health/', views.application_health, name='application_health'),
+    path('', views.index, name='index'),
+    path('dataset/', views.dataset_archive, name='dataset_archive'),
+    path('dataset/export.csv', views.export_dataset_csv, name='export_dataset_csv'),
+    path('dataset/export.json', views.export_dataset_json, name='export_dataset_json'),
+    path('dataset/delete/plan', views.archive_delete_plan, name='archive_delete_plan'),
+    path('dataset/delete/confirm', views.archive_delete_confirm, name='archive_delete_confirm'),
+    path('demo/', views.demo, name='demo'),
+    path('api/demo/detect', views.demo_detect, name='demo_detect'),
+    path('video_feed', views.video_feed, name='video_feed'),
+    path('update_config', views.update_config, name='update_config'),
+    path('capture', views.capture_image, name='capture'),
+    path('api/capture/<int:capture_id>/sample', views.capture_sample, name='capture_sample'),
+    path('api/model/status', views.model_status, name='model_status'),
+    path('api/network/status', views.network_status, name='network_status'),
+    path('api/ble/status', views.ble_status, name='ble_status'),
+    path('api/ble/events', views.ble_events, name='ble_events'),
+    path('api/ble/scan', views.ble_scan, name='ble_scan'),
+    path('api/ble/connect', views.ble_connect, name='ble_connect'),
+    path('api/ble/disconnect', views.ble_disconnect, name='ble_disconnect'),
+    path('api/ble/command', views.ble_command, name='ble_command'),
+    path('api/kiosk/exit', views.exit_kiosk, name='exit_kiosk'),
+    path('api/shutdown', views.shutdown_system, name='shutdown'),
+    path('api/wifi/scan', views.scan_wifi, name='scan_wifi'),
+    path('api/wifi/connect', views.connect_wifi, name='connect_wifi'),
+    path('media/<path:path>', views.media_file, name='media_file'),
+]

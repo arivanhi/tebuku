@@ -1,0 +1,69 @@
+<form id="sample-data-form" class="sample-form-card" autocomplete="off">
+    <div class="sample-grid-2">
+        <div class="sample-field">
+            <label for="input-varietas">Varietas Tebu</label>
+            <input type="text" id="input-varietas" name="varietas" data-vkbd-label="Varietas Tebu" placeholder="Contoh: PS 881 / Bululawang">
+        </div>
+        <div class="sample-field">
+            <label for="input-lebar-tanah">Lebar Tanah (m)</label>
+            <input type="text" id="input-lebar-tanah" name="lebar_tanah_m" inputmode="decimal" data-vkbd="num" data-vkbd-label="Lebar Tanah (m)" placeholder="Contoh: 12.5">
+        </div>
+    </div>
+
+    <div class="sample-field">
+        <label for="input-catatan">Lokasi / Petak / Catatan (Opsional)</label>
+        <input type="text" id="input-catatan" name="catatan" data-vkbd-label="Catatan Sampel" placeholder="Contoh: Blok B2 baris timur">
+    </div>
+
+    <!-- Panel Data Add-On NPK 7-in-1 -->
+    <div class="addon-reading-panel">
+        <div class="addon-panel-head">
+            <div>
+                <strong>Unsur Hara, Kelembapan &amp; Suhu Tanah (Add-On NPK)</strong>
+                <span id="npk-form-ble-state" class="sample-ble-pill ble-wait">Mengecek BLE...</span>
+            </div>
+            <div class="addon-panel-actions">
+                <button type="button" class="btn secondary btn-tiny" onclick="TebuPiAddon.sendBleCommand('npk', 'SEND', false)">Minta Baca (SEND)</button>
+                <button type="button" class="btn secondary btn-tiny" onclick="const d=document.getElementById('manual-npk-drawer'); d.hidden=!d.hidden;">+ Manual</button>
+            </div>
+        </div>
+        <div id="manual-npk-drawer" class="manual-drawer" hidden>
+            <div class="manual-npk-grid">
+                <input type="text" id="man-npk-n" inputmode="decimal" data-vkbd="num" data-vkbd-label="N (mg/kg)" placeholder="N (mg/kg)">
+                <input type="text" id="man-npk-p" inputmode="decimal" data-vkbd="num" data-vkbd-label="P (mg/kg)" placeholder="P (mg/kg)">
+                <input type="text" id="man-npk-k" inputmode="decimal" data-vkbd="num" data-vkbd-label="K (mg/kg)" placeholder="K (mg/kg)">
+                <input type="text" id="man-npk-h" inputmode="decimal" data-vkbd="num" data-vkbd-label="Lembap (%)" placeholder="Lembap (%)">
+                <input type="text" id="man-npk-t" inputmode="decimal" data-vkbd="num" data-vkbd-label="Suhu (°C)" placeholder="Suhu (°C)">
+                <input type="text" id="man-npk-ph" inputmode="decimal" data-vkbd="num" data-vkbd-label="pH Tanah" placeholder="pH (mis 6.8)">
+                <input type="text" id="man-npk-ec" inputmode="decimal" data-vkbd="num" data-vkbd-label="EC (uS/cm)" placeholder="EC (uS/cm)">
+                <button type="button" class="btn primary btn-tiny" onclick="TebuPiAddon.addManualNpkFromInputs()">Tambah Titik</button>
+            </div>
+        </div>
+        <div id="npk-readings-box" class="readings-box"></div>
+    </div>
+
+    <!-- Panel Data Add-On Brixmeter -->
+    <div class="addon-reading-panel">
+        <div class="addon-panel-head">
+            <div>
+                <strong>Kadar Gula Nira (Add-On Brixmeter)</strong>
+                <span id="brix-form-ble-state" class="sample-ble-pill ble-wait">Mengecek BLE...</span>
+            </div>
+            <div class="addon-panel-actions">
+                <button type="button" class="btn secondary btn-tiny" onclick="TebuPiAddon.sendBleCommand('brix', 'SEND', false)">Minta Baca (SEND)</button>
+                <button type="button" class="btn secondary btn-tiny" onclick="const d=document.getElementById('manual-brix-drawer'); d.hidden=!d.hidden;">+ Manual</button>
+            </div>
+        </div>
+        <div id="manual-brix-drawer" class="manual-drawer" hidden>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <input type="text" id="man-brix-val" inputmode="decimal" data-vkbd="num" data-vkbd-label="Nilai % Brix" placeholder="Masukkan % Brix (mis. 19.2)" style="flex:1;">
+                <button type="button" class="btn primary btn-tiny" onclick="TebuPiAddon.addManualBrixFromInput()">Tambah Brix</button>
+            </div>
+        </div>
+        <div id="brix-readings-box" class="readings-box"></div>
+    </div>
+
+    <div class="sample-submit-row">
+        <button type="submit" id="btn-save-sample" class="btn primary" style="flex:1;">Simpan Data Sampel</button>
+    </div>
+</form>

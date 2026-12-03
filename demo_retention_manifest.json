@@ -1,0 +1,28 @@
+{
+  "files": {
+    "camera_service.py": "c73b544ac7086e42950b1d8a03bd3900c3b7ec5e2e80b86047d53ff5d4b8d9a6",
+    "tebupi-retention.service": "d305549398f76f3f87aa7429aae329979424c42c43c56c0694a6e511b1b0a2c9",
+    "tebupi-retention.timer": "8d18030807e250ffd54dd016fe3c3a9281a5ca0e77a3d93932e47945c56b2be9",
+    "test_demo_camera.py": "cfaa525bd03b7426bd7d553ece94e1056a2e567da9cbd85162930e2c1e7970cc",
+    "tebupi_web/archive.py": "e08b4b29beed1ff7b7954c2c0f5c0efb5773b33a27196d1ca311b16c027992e5",
+    "tebupi_web/deletion.py": "5f426fe50d3cb5864eb07d52e8774ff17ac05df40c8c9278c7f9e30bcf28849a",
+    "tebupi_web/models.py": "b2a5c2827a6bea7c4a796bfb47cca23fc5f54c22ec72bfc73b39b979c9833b37",
+    "tebupi_web/test_demo_retention.py": "c5677c0ca3860e27d51d478ee56a7f0663fc057368273ca3c04720e11b8a13cf",
+    "tebupi_web/urls.py": "ab6cc59ae5484811abc5aa5e6d805c49823f8ee277ea6c36f26e7f6487ee1ce6",
+    "tebupi_web/views.py": "5fe5097dd6fa55b229bfbcf0ca8468833f528347f63d2e85aff562465461be9a",
+    "tebupi_web/management/commands/archive_detections.py": "09711aade9bc92ce446b06c8880c39375506b32e0ea00d6e97d3b9a92217351f",
+    "tebupi_web/management/commands/prune_detection_archive.py": "c914fc42bd1ec0fc766253daee19a5161f7b2e480f62f567b4cef3d3c994d404",
+    "tebupi_web/templates/dataset_archive.html": "ff148f2a5f2eaaf7076f443ca6d91e1719c338f50b40a7979b9a4f81073a9729",
+    "tebupi_web/templates/demo.html": "362f073f0bccff70d3978fbe6779e908fd4a7decb5ce7c45773e3469c6348106",
+    "tebupi_web/templates/index.html": "9fa11c2e6a655c18c363c218bd99d9f9a824617e3ad9d41227cbf4ba8c51c142"
+  },
+  "before_hashes": {
+    "camera_service.py": "db26b59118782a37649b63c2a38e8dfff91cab39bf9bf1e83e602563e3d3520d",
+    "tebupi_web/archive.py": "e08b4b29beed1ff7b7954c2c0f5c0efb5773b33a27196d1ca311b16c027992e5",
+    "tebupi_web/models.py": "b2a5c2827a6bea7c4a796bfb47cca23fc5f54c22ec72bfc73b39b979c9833b37",
+    "tebupi_web/urls.py": "13123d5f6178513dd98580c164b960d1383536fd57694e0f95c69ce63c99ff74",
+    "tebupi_web/views.py": "71e97426acf83ee26cb688a863b67a6a33158264eb2c3af819cba84f0654e5de",
+    "tebupi_web/templates/dataset_archive.html": "e702618767c8612cda10ca646b8d75c0779651ac6255174042405a43de38f4cc",
+    "tebupi_web/templates/index.html": "b39617812387ee27db1b437d85c3b98025e3f9e8986fd4e478da623d6abd577a"
+  }
+}

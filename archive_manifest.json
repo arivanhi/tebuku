@@ -1,0 +1,31 @@
+{
+  "files": {
+    "archive_spool.py": "a09393a90e9e8739d29a443a884bcd9544aa19fa78a5f8f38c8083056ce7ba33",
+    "camera_service.py": "db26b59118782a37649b63c2a38e8dfff91cab39bf9bf1e83e602563e3d3520d",
+    "tebupi-archive.service": "89f419ad45cbe57c564b789e15dfdd7437b4623cd9fa7c116f5fd45b11e99567",
+    "test_archive_camera.py": "8a93e41fa44e8e77546220a137d7cb9d0e19b038bbcbf49ae1437df877e18d2f",
+    "tebupi_web/archive.py": "e08b4b29beed1ff7b7954c2c0f5c0efb5773b33a27196d1ca311b16c027992e5",
+    "tebupi_web/models.py": "b2a5c2827a6bea7c4a796bfb47cca23fc5f54c22ec72bfc73b39b979c9833b37",
+    "tebupi_web/results.py": "4028021b4aa78f3e0b1dfcd7ae98b33479667a2cdf580d86a5243c0b0cdbcf35",
+    "tebupi_web/test_archive.py": "efdc0a809c9ded6ebfece5a34e89012a0107cabfa1853f283c9ccafe9e62125d",
+    "tebupi_web/urls.py": "13123d5f6178513dd98580c164b960d1383536fd57694e0f95c69ce63c99ff74",
+    "tebupi_web/views.py": "71e97426acf83ee26cb688a863b67a6a33158264eb2c3af819cba84f0654e5de",
+    "tebupi_web/management/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tebupi_web/management/commands/archive_detections.py": "3b2b43506a3cc45f700957ceea3beed701d0190ff983a5cd2a81ef2d0161d862",
+    "tebupi_web/management/commands/export_detection_dataset.py": "82705e57709936112c69c70eb4fa507d7e868ce910b0b4c50f5ea61f496b8ec7",
+    "tebupi_web/management/commands/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tebupi_web/migrations/0003_detection_archive.py": "697774b1e8f16d3c2151418ed22f47f494473c84568171fad7e4cf08b52857ea",
+    "tebupi_web/templates/dataset_archive.html": "e702618767c8612cda10ca646b8d75c0779651ac6255174042405a43de38f4cc",
+    "tebupi_web/templates/index.html": "b39617812387ee27db1b437d85c3b98025e3f9e8986fd4e478da623d6abd577a"
+  },
+  "before_hashes": {
+    "camera_service.py": "c5a524c2894c5c437c4304cef1f73acbf277b284d6b08753b2e67dcde209bd9f",
+    "tebupi_web/backend.py": "81acd9fe830eaa87616eb2deff448699d63db0bb95b2a5d5e77eeaf1ffa42592",
+    "tebupi_web/models.py": "bb4ae28a21a36ca589d9375b29423f3441ce38695c571d3c77426657bcc5e04a",
+    "tebupi_web/tests.py": "02b880cab47f6829b3b74c78de733f695527c23742627920a5988d740b884ffe",
+    "tebupi_web/urls.py": "3ec864c8798a88e3269e04f3e815627166113bc31d957aaa3aeb641c4f790769",
+    "tebupi_web/views.py": "e096666c6137bec53896c3d7101815d17ab3dfbb1cf514bfd0f69391e3fe1f4a",
+    "tebupi_web/migrations/0002_capture_inference.py": "be0473e8d6452bd124ecc9c78b79d86509ee78742b7c5f5f05684ef0577be95a",
+    "tebupi_web/templates/index.html": "d6dd6e669cce4e99ccc0373cf45c9372860a16752e58ac9393d5d9fc30ecf755"
+  }
+}

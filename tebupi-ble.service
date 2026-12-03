@@ -1,0 +1,17 @@
+[Unit]
+Description=TebuPi BLE Add-On Service (TEBUPI-NPK & TEBUPI-BRIX)
+After=network.target bluetooth.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/tebupi/programTebu
+ExecStart=/home/tebupi/programTebu/venv/bin/python /home/tebupi/programTebu/ble_service.py
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=10
+KillMode=control-group
+UMask=0077
+
+[Install]
+WantedBy=default.target

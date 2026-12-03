@@ -1,0 +1,19 @@
+{
+  "files": {
+    "camera_service.py": "ecd419d921d8840e47ab51ea2095971d6c4c3239f4121de6d62d51181eda1cd5",
+    "test_demo_config.py": "6f7696518b6a217d763d19d82ac60209a5f0ce648b83e5265c0555eb989d4c2b",
+    "tebupi_web/test_demo_layout.py": "d2fae9f0e246e0b1be3968d5c813982b36b035b7273ff0b422222c2d48f0f18f",
+    "tebupi_web/views.py": "05385096e9cba77852adeb9176863645d8b99c514179f5bae33c7e2bb763cedf",
+    "tebupi_web/static/style.css": "48fdf68d000402d47db5596b6591737ffda291df57485898414ecaa2ead48bab",
+    "tebupi_web/templates/demo.html": "869b0e7f9046cdeca6ecbc5588b29bebd89398f8a665776090327bd6fe3bf162",
+    "tebupi_web/templates/demo_live_script.html": "c69397d6664844de85a0d0e49c78462f53d62558d26a2b4c5bc147edc54e73b9",
+    "tebupi_web/templates/index.html": "2536ce72853f9487f6c82149a888209fdd642bee024a153b7b7216934a148976"
+  },
+  "before_hashes": {
+    "camera_service.py": "c73b544ac7086e42950b1d8a03bd3900c3b7ec5e2e80b86047d53ff5d4b8d9a6",
+    "tebupi_web/views.py": "5fe5097dd6fa55b229bfbcf0ca8468833f528347f63d2e85aff562465461be9a",
+    "tebupi_web/static/style.css": "48fdf68d000402d47db5596b6591737ffda291df57485898414ecaa2ead48bab",
+    "tebupi_web/templates/demo.html": "362f073f0bccff70d3978fbe6779e908fd4a7decb5ce7c45773e3469c6348106",
+    "tebupi_web/templates/index.html": "9fa11c2e6a655c18c363c218bd99d9f9a824617e3ad9d41227cbf4ba8c51c142"
+  }
+}

@@ -1,0 +1,17 @@
+[Unit]
+Description=TebuPi durable detection photo archive
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/tebupi/programTebu
+ExecStart=/home/tebupi/programTebu/venv/bin/python /home/tebupi/programTebu/manage.py archive_detections
+Environment=PYTHONUNBUFFERED=1
+Environment=TEBU_DEBUG=0
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+UMask=0077
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,16 @@
+{
+  "files": {
+    "startup-readiness.conf": "200c16154f6cec1b7bf193c400e6092624bf70ea8c03dbd7af451787f9770e49",
+    "start_kiosk.sh": "4263b87d930ba7fe83d8f0a0e7bbb283abd2087b323934c12b54010cc2a9893d",
+    "tebupi_web/readiness.py": "16273d985a41a60f7d0ff33652178a115bce5098052e92433e8342cdcf8f7272",
+    "tebupi_web/test_readiness.py": "e443bf87430ec5d9f9674df410e7bc63b8697bf326097fad822a228fa8c3cd00",
+    "tebupi_web/urls.py": "08c2329c0f1f8a8b4cf879009f1e22009b587094717166cf6ba5f4aea48a6552",
+    "tebupi_web/views.py": "d207075752fcba41d98d2164ab1df459da8a5fb11d6fd236cf7b3ed66fa85693",
+    "tebupi_web/management/commands/wait_database.py": "8c855d1b5a1fed09fc8ccd648a195120222dfa92fbbe4224467cfe2b98f5abe3"
+  },
+  "before_hashes": {
+    "tebupi_web/views.py": "05385096e9cba77852adeb9176863645d8b99c514179f5bae33c7e2bb763cedf",
+    "tebupi_web/urls.py": "ab6cc59ae5484811abc5aa5e6d805c49823f8ee277ea6c36f26e7f6487ee1ce6",
+    "start_kiosk.sh": "86e996668d300f2261db49331e813361901dd2fa3a0a9c1b3bcca4eb1d4c293c"
+  }
+}

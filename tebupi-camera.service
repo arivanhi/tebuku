@@ -1,0 +1,19 @@
+[Unit]
+Description=TebuPi shared camera and LiteRT inference
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/tebupi/programTebu
+ExecStart=/home/tebupi/programTebu/.venv-inference/bin/python /home/tebupi/programTebu/camera_service.py
+Environment=PYTHONUNBUFFERED=1
+Environment=TEBU_MODEL_THREADS=3
+Environment=TEBU_LIVE_INTERVAL=1.0
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+KillMode=control-group
+UMask=0077
+
+[Install]
+WantedBy=default.target

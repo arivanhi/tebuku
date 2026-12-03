@@ -1,0 +1,45 @@
+<script>
+let demoDetection=true,demoBusy=false,demoPending=false,demoCapturePending=false,demoRevision=0,demoTimer;
+const demoPreview=document.getElementById('stream-img'),demoState=document.getElementById('model-state'),demoCaptureButton=document.getElementById('capture-button'),demoModal=document.getElementById('capture-modal');
+function demoConfigurationChanged(){
+ demoRevision++;demoPending=true;clearTimeout(demoTimer);demoPreview.removeAttribute('src');
+ setSimulatedTraits('live-simulated-traits',null);
+ demoState.innerText='Mode Demo · Memproses gambar contoh…';demoTimer=setTimeout(()=>runDemoFrame(),300);
+}
+function toggleDemoDetection(){
+ demoDetection=!demoDetection;document.getElementById('demo-detection-toggle').innerText='Detection: '+(demoDetection?'ON':'OFF');demoConfigurationChanged();
+}
+async function runDemoFrame(capture=false){
+ clearTimeout(demoTimer);
+ if(demoBusy){demoPending=true;demoCapturePending=demoCapturePending||capture;return;}
+ demoBusy=true;demoPending=false;const revision=demoRevision;
+ demoCaptureButton.disabled=true;if(capture)demoCaptureButton.innerText='Menganalisis gambar…';
+ demoState.innerText='Mode Demo · Memproses gambar contoh…';
+ const config={contrast:Number(document.getElementById('contrast').value),brightness:Number(document.getElementById('brightness').value),zoom:Number(document.getElementById('zoom').value),focus:0};
+ const body=new FormData(document.getElementById('capture-form'));body.set('sample',document.getElementById('demo-sample').value);body.set('config',JSON.stringify(config));body.set('detection',demoDetection||capture?'1':'0');
+ try{
+  const response=await fetch('{% url "demo_detect" %}',{method:'POST',body});const data=await response.json();if(!response.ok)throw new Error(data.error||'Gambar demo gagal diproses');
+  if(revision!==demoRevision)return;
+  const result=data.result,age=result&&result.age;
+  demoPreview.src='data:image/jpeg;base64,'+(demoDetection?data.annotated_jpeg:data.raw_jpeg);
+  demoState.innerText=demoDetection&&result?data.description+' | '+Math.round(result.total_ms)+' ms | Mode Demo':'Preview gambar contoh | Mode Demo';
+  setSimulatedTraits('live-simulated-traits',demoDetection?result:null);
+  if(capture){
+   document.getElementById('demo-capture-image').src='data:image/jpeg;base64,'+data.annotated_jpeg;
+   document.getElementById('demo-capture-description').innerText=data.description+(age?' · keyakinan umur '+(age.confidence*100).toFixed(1)+'%':'');
+   setSimulatedTraits('capture-simulated-traits',result);
+   demoModal.showModal();
+  }
+ }catch(error){if(revision===demoRevision){setSimulatedTraits('live-simulated-traits',null);demoState.innerText='Mode Demo · '+error.message;showToast(error.message);}}
+ finally{
+  demoBusy=false;demoCaptureButton.disabled=false;demoCaptureButton.innerText='Capture Gambar';
+  if(demoPending){const nextCapture=demoCapturePending;demoCapturePending=false;runDemoFrame(nextCapture);}
+  else if(demoDetection&&!document.hidden&&!demoModal.open)demoTimer=setTimeout(()=>runDemoFrame(),8000);
+ }
+}
+document.getElementById('capture-form').addEventListener('submit',event=>{event.preventDefault();if(!demoCaptureButton.disabled)runDemoFrame(true);});
+demoModal.addEventListener('close',()=>{if(demoDetection)runDemoFrame();});
+document.addEventListener('visibilitychange',()=>{clearTimeout(demoTimer);if(!document.hidden&&demoDetection&&!demoBusy&&!demoModal.open)runDemoFrame();});
+window.addEventListener('pagehide',()=>clearTimeout(demoTimer));
+runDemoFrame();
+</script>

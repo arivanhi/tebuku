@@ -1,0 +1,184 @@
+/* Top-Layer Touch Virtual Keyboard for TebuPi 7-inch Wayland Kiosk */
+#tebupi-vkbd {
+    position: fixed;
+    inset: auto 0 0 0;
+    width: 100vw;
+    max-width: 100vw;
+    margin: 0;
+    padding: 8px 10px 10px;
+    border: none;
+    border-top: 2px solid #10b981;
+    background: rgba(11, 18, 32, 0.98);
+    color: #f8fafc;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.65);
+    z-index: 2147483647;
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    font-family: system-ui, -apple-system, sans-serif;
+}
+
+#tebupi-vkbd:not([open]):not(:popover-open):not(.vkbd-fallback-open) {
+    display: none !important;
+}
+
+.vkbd-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.vkbd-inner.vkbd-numpad-wrap {
+    max-width: 480px;
+}
+
+.vkbd-topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+}
+
+.vkbd-field-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #34d399;
+    white-space: nowrap;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vkbd-preview {
+    flex: 1;
+    min-width: 0;
+    background: #162438;
+    border: 1px solid #334e68;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 0.95rem;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow-x: auto;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+}
+
+.vkbd-preview-placeholder {
+    color: #64748b;
+    font-style: italic;
+}
+
+.vkbd-top-btn {
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid #3c5878;
+    background: #1e334a;
+    color: #e2e8f0;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.vkbd-top-btn.vkbd-done-btn {
+    background: #10b981;
+    border-color: #059669;
+    color: #042f2e;
+}
+
+.vkbd-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.vkbd-row {
+    display: flex;
+    gap: 5px;
+    justify-content: center;
+}
+
+.vkbd-key {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 42px;
+    padding: 4px 2px;
+    border-radius: 7px;
+    border: 1px solid #2d445e;
+    background: #1a2b40;
+    color: #f8fafc;
+    font-size: 1.02rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.06s ease, transform 0.05s ease;
+}
+
+.vkbd-key:active {
+    background: #10b981;
+    color: #052e16;
+    transform: scale(0.97);
+}
+
+.vkbd-key.vkbd-wide {
+    flex: 1.55 1 0;
+    background: #243b55;
+    font-size: 0.88rem;
+}
+
+.vkbd-key.vkbd-space {
+    flex: 4.5 1 0;
+    font-size: 0.9rem;
+}
+
+.vkbd-key.vkbd-active-mod {
+    background: #0ea5e9;
+    color: #082f49;
+    border-color: #38bdf8;
+}
+
+.vkbd-key.vkbd-enter {
+    flex: 1.8 1 0;
+    background: #10b981;
+    border-color: #059669;
+    color: #052e16;
+    font-size: 0.9rem;
+}
+
+.vkbd-numpad-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.vkbd-numpad-grid .vkbd-key {
+    min-height: 46px;
+    font-size: 1.15rem;
+}
+
+@media (max-height: 520px) {
+    #tebupi-vkbd {
+        padding: 5px 8px 6px;
+    }
+    .vkbd-inner {
+        gap: 4px;
+    }
+    .vkbd-rows {
+        gap: 4px;
+    }
+    .vkbd-key {
+        min-height: 35px;
+        font-size: 0.95rem;
+    }
+    .vkbd-numpad-grid .vkbd-key {
+        min-height: 38px;
+    }
+}

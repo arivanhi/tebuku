@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily TebuPi one-month retention check
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 Asia/Bangkok
+Persistent=true
+Unit=tebupi-retention.service
+
+[Install]
+WantedBy=timers.target
