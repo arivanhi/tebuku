@@ -514,6 +514,48 @@ def scan_wifi(request):
         return JsonResponse({'error': 'Gagal memindai Wi-Fi'}, status=503)
 
 
+def _connect_saved_personal_wifi(ssid, password, env):
+    """Update a saved WPA profile without replacing its security settings."""
+    options = {'capture_output': True, 'text': True, 'check': True, 'env': env}
+    profiles = subprocess.run(['nmcli', '-t', '-f', 'UUID,TYPE', 'connection', 'show'],
+                              timeout=5, **options)
+    matching = []
+    for row in profiles.stdout.splitlines():
+        profile_id, _, profile_type = row.partition(':')
+        if profile_type != '802-11-wireless':
+            continue
+        detail = subprocess.run(
+            ['nmcli', '--escape', 'no', '-g',
+             '802-11-wireless.ssid,802-11-wireless.mode,802-11-wireless-security.key-mgmt',
+             'connection', 'show', 'uuid', profile_id], timeout=5, **options)
+        fields = detail.stdout.splitlines()
+        if len(fields) == 3 and fields[0] == ssid and fields[1] in ('', 'infrastructure'):
+            if fields[2] in ('wpa-psk', 'sae'):
+                matching.append((profile_id, fields[2]))
+    if len(matching) != 1:
+        return False
+
+    profile_id, key_mgmt = matching[0]
+    subprocess.run(['nmcli', '--wait', '8', 'connection', 'modify', 'uuid', profile_id,
+                    'wifi-sec.key-mgmt', key_mgmt, 'wifi-sec.psk', password], timeout=12, **options)
+    subprocess.run(['nmcli', '--wait', '55', 'connection', 'up', 'uuid', profile_id],
+                   timeout=60, **options)
+    return True
+
+
+def _connect_wifi_device(cmd, env):
+    options = {'capture_output': True, 'text': True, 'check': True, 'env': env}
+    try:
+        subprocess.run(cmd, timeout=60, **options)
+    except subprocess.CalledProcessError as exc:
+        if exc.returncode != 10 or 'no network with ssid' not in (exc.stderr or '').lower():
+            raise
+        # Refresh stale access points before retrying a missing SSID.
+        subprocess.run(['nmcli', '--wait', '10', 'dev', 'wifi', 'list', '--rescan', 'yes'],
+                       timeout=13, **options)
+        subprocess.run(cmd, timeout=60, **options)
+
+
 @require_POST
 def connect_wifi(request):
     if not local_control(request):
@@ -530,15 +572,16 @@ def connect_wifi(request):
     env = {**os.environ, 'LC_ALL': 'C'}
     try:
         try:
-            subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=60, env=env)
+            _connect_wifi_device(cmd, env)
         except subprocess.CalledProcessError as exc:
-            if exc.returncode != 10 or 'no network with ssid' not in (exc.stderr or '').lower():
+            # Some nmcli versions replace the security block on a saved profile
+            # when a password is supplied, then fail because key-mgmt was lost.
+            profile_error = '802-11-wireless-security.key-mgmt: property is missing'
+            if not password or profile_error not in (exc.stderr or '').lower():
                 raise
-            # Refresh stale access points before retrying a missing SSID. A failed
-            # authentication must not be retried with the same password.
-            subprocess.run(['nmcli', '--wait', '10', 'dev', 'wifi', 'list', '--rescan', 'yes'],
-                           capture_output=True, text=True, check=True, timeout=13, env=env)
-            subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=60, env=env)
+            if not _connect_saved_personal_wifi(ssid, password, env):
+                return JsonResponse({'error': 'Profil Wi-Fi tersimpan tidak dapat dipilih. '
+                                              'Periksa jaringan ini di pengaturan Wi-Fi Raspberry Pi.'}, status=409)
         return JsonResponse({'status': 'ok', 'network': get_network_status()})
     except subprocess.CalledProcessError as exc:
         error = (exc.stderr or '').lower()

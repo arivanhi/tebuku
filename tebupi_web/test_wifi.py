@@ -42,6 +42,28 @@ class WifiConnectTests(SimpleTestCase):
         run.assert_called_once()
 
     @patch('tebupi_web.views.subprocess.run')
+    @patch('tebupi_web.views.get_network_status', return_value={'ssid': 'Hotspot'})
+    def test_key_management_failure_updates_the_matching_personal_profile(self, status, run):
+        wrong_profile = '11111111-1111-4111-8111-111111111111'
+        saved_profile = '22222222-2222-4222-8222-222222222222'
+        run.side_effect = [
+            subprocess.CalledProcessError(1, 'nmcli', stderr='Error: 802-11-wireless-security.key-mgmt: property is missing.'),
+            subprocess.CompletedProcess([], 0, stdout=f'{wrong_profile}:802-11-wireless\n{saved_profile}:802-11-wireless\n'),
+            subprocess.CompletedProcess([], 0, stdout='Other Hotspot\ninfrastructure\nwpa-psk\n'),
+            subprocess.CompletedProcess([], 0, stdout='Hotspot\ninfrastructure\nwpa-psk\n'),
+            subprocess.CompletedProcess([], 0),
+            subprocess.CompletedProcess([], 0),
+        ]
+
+        result = self.client.post('/api/wifi/connect', {'ssid': 'Hotspot', 'password': 'new & pass'})
+
+        self.assertEqual(result.status_code, 200)
+        modify, activate = [call.args[0] for call in run.call_args_list[-2:]]
+        self.assertEqual(modify[3:], ['connection', 'modify', 'uuid', saved_profile,
+                                     'wifi-sec.key-mgmt', 'wpa-psk', 'wifi-sec.psk', 'new & pass'])
+        self.assertEqual(activate[3:], ['connection', 'up', 'uuid', saved_profile])
+
+    @patch('tebupi_web.views.subprocess.run')
     def test_connect_requires_pi_kiosk(self, run):
         result = self.client.post('/api/wifi/connect', {'ssid': 'Hotspot'}, REMOTE_ADDR='192.168.7.99')
 
